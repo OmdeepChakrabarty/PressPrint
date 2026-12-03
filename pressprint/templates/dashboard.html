@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PressPrint · author-relative drift report</title>
+<style>
+  :root {
+    --bg: #0d1117; --panel: #161b22; --panel2: #1c2330; --line: #2c3440;
+    --fg: #e6edf3; --muted: #8b98a8; --accent: #58a6ff; --good: #3fb950;
+    --warn: #d29922; --bad: #f85149; --chip: #21262d;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+    font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 26px 28px 18px; border-bottom: 1px solid var(--line); }
+  h1 { margin: 0; font-size: 21px; letter-spacing: .2px; }
+  h1 span { color: var(--accent); }
+  .tagline { color: var(--muted); margin-top: 6px; max-width: 780px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .chip { background: var(--chip); border: 1px solid var(--line); color: var(--muted);
+    padding: 3px 9px; border-radius: 999px; font-size: 12px; }
+  main { padding: 22px 28px 60px; max-width: 1180px; margin: 0 auto; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 18px 20px; margin-bottom: 18px; }
+  section h2 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+  section p.hint { margin: 0 0 14px; color: var(--muted); font-size: 12.5px; }
+  .grid { display: grid; grid-template-columns: 1.35fr .9fr; gap: 18px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .stat-row { display: flex; gap: 22px; flex-wrap: wrap; margin-bottom: 8px; }
+  .stat { min-width: 96px; }
+  .stat b { display: block; font-size: 20px; font-weight: 650; }
+  .stat small { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+  svg { width: 100%; height: 250px; display: block; }
+  .dot { cursor: pointer; }
+  .axis text { fill: var(--muted); font-size: 10px; }
+  .axis line, .axis path { stroke: var(--line); }
+  #detail h3 { margin: 0 0 2px; font-size: 14px; }
+  #detail .sub { color: var(--muted); font-size: 12px; margin-bottom: 12px; }
+  .bar-row { margin: 9px 0; }
+  .bar-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 3px; }
+  .bar-label span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .bar-track { background: #0b1017; border: 1px solid var(--line); border-radius: 4px; height: 10px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 3px; }
+  .bar-fill.author { background: var(--good); }
+  .bar-fill.repo { background: var(--accent); }
+  .bar-fill.generic { background: var(--warn); }
+  .bar-fill.peer { background: #db6d28; }
+  .bar-fill.reference { background: #a371f7; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { text-align: left; color: var(--muted); font-weight: 500; border-bottom: 1px solid var(--line);
+    padding: 6px 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+  td { padding: 6px 8px; border-bottom: 1px solid #1c222c; vertical-align: top; }
+  tr.flag td { background: rgba(248, 81, 73, .07); }
+  tr.clickable { cursor: pointer; }
+  tr.clickable:hover td { background: rgba(88, 166, 255, .06); }
+  .pill { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .pill.ok { background: rgba(63, 185, 80, .14); color: var(--good); }
+  .pill.bad { background: rgba(248, 81, 73, .14); color: var(--bad); }
+  .pill.warn { background: rgba(210, 153, 34, .16); color: var(--warn); }
+  .pill.na { background: var(--chip); color: var(--muted); }
+  code.line { display: block; background: #0b1017; border: 1px solid var(--line);
+    border-radius: 6px; padding: 5px 8px; font-size: 12px; margin: 4px 0;
+    white-space: pre-wrap; word-break: break-word; color: #d8e1ea; }
+  textarea { width: 100%; min-height: 130px; background: #0b1017; color: var(--fg);
+    border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px;
+    font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
+  button { background: var(--accent); color: #06101d; border: 0; border-radius: 7px;
+    padding: 8px 16px; font-weight: 650; cursor: pointer; margin-top: 10px; }
+  button:disabled { opacity: .5; cursor: default; }
+  .note { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  footer { color: var(--muted); font-size: 12px; padding: 0 28px 40px; max-width: 1180px; margin: 0 auto; }
+  .legend { display: flex; gap: 14px; color: var(--muted); font-size: 11.5px; margin-top: 6px; flex-wrap: wrap; }
+  .legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Press<span>Print</span> <span style="color:var(--muted);font-weight:400;font-size:14px">author-relative drift report</span></h1>
+  <p class="tagline">Flags when a contribution deviates from this author's own history. Each author is compared only to themselves. Training-free, GPU-free.</p>
+  <div class="meta" id="meta"></div>
+</header>
+<main>
+  <section>
+    <h2>Commit timeline</h2>
+    <p class="hint">Each dot is a commit, scored against the author's own baseline. Lower is more consistent; the red band is the drift threshold.</p>
+    <div class="stat-row" id="headline"></div>
+    <svg id="timeline" viewBox="0 0 900 250" preserveAspectRatio="none" role="img" aria-label="Commit drift timeline"></svg>
+    <div class="legend">
+      <span><i style="background:var(--good)"></i>consistent</span>
+      <span><i style="background:var(--warn)"></i>no Z-score (small history)</span>
+      <span><i style="background:var(--bad)"></i>outlier</span>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section>
+      <h2>Scored commits</h2>
+      <p class="hint">Refresh or open a commit to see per-hunk detail. Ratio = compressed bytes per input byte (lower fits better).</p>
+      <div id="table-wrap"></div>
+    </section>
+
+    <section id="detail">
+      <h2>Why a hunk drifted</h2>
+      <p class="hint">Compression ratio under each dictionary. A big gap between "author" and "repo" is the drift signal. The reference dictionary is built from a small bundled illustrative corpus and is not size-matched, so that bar is indicative only.</p>
+      <div id="detail-body"><p class="note">Select a commit or score some text.</p></div>
+    </section>
+  </div>
+
+  <section>
+    <h2>Score a snippet</h2>
+    <p class="hint">Paste a diff, a commit message, documentation or code. Minimum 200 bytes of added text after preprocessing.</p>
+    <textarea id="live-input" placeholder="Paste a PR diff or snippet here..."></textarea>
+    <button id="live-btn">Score snippet</button>
+    <div id="live-result"></div>
+  </section>
+</main>
+<footer id="footer"></footer>
+
+<script id="pressprint-data" type="application/json">__PRESSPRINT_DATA__</script>
+<script>
+const DATA = JSON.parse(document.getElementById('pressprint-data').textContent);
+const LIVE = __LIVE__;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (x, d=3) => (x === null || x === undefined) ? '—' : Number(x).toFixed(d);
+const pct = (x) => (x === null || x === undefined) ? '—' : (Number(x) * 100).toFixed(1) + '%';
+const short = (s, n=56) => { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+
+function statusOf(row) {
+  if (row.z_score === null || row.z_score === undefined) return 'na';
+  return row.outlier ? 'bad' : 'ok';
+}
+function chip(label) { const el = document.createElement('span'); el.className = 'chip'; el.textContent = label; return el; }
+
+function renderMeta() {
+  const m = $('meta');
+  [DATA.repo, 'author: ' + DATA.author, 'language: ' + DATA.language,
+   'baseline commits: ' + DATA.baseline_commits, 'threshold: z ≤ −' + DATA.threshold,
+   'built ' + (DATA.created || '').replace('T', ' ').replace('Z', ' UTC')].forEach(t => m.appendChild(chip(t)));
+}
+
+function renderHeadline() {
+  const rows = DATA.timeline;
+  const flagged = rows.filter(r => r.outlier).length;
+  const scored = rows.filter(r => r.z_score !== null && r.z_score !== undefined).length;
+  const items = [
+    ['commits scored', rows.length],
+    ['outliers', flagged],
+    ['with Z-score', scored],
+    ['median ratio', fmt(median(rows.map(r => r.ratios && r.ratios.author)), 4)],
+  ];
+  $('headline').innerHTML = items.map(([k, v]) =>
+    `<div class="stat"><b>${esc(v)}</b><small>${esc(k)}</small></div>`).join('');
+}
+function median(xs) {
+  const a = xs.filter(x => typeof x === 'number').sort((p, q) => p - q);
+  if (!a.length) return null;
+  const mid = Math.floor(a.length / 2);
+  return a.length % 2 ? a[mid] : (a[mid - 1] + a[mid]) / 2;
+}
+
+function renderTimeline() {
+  const svg = $('timeline');
+  const W = 900, H = 250, padL = 42, padR = 16, padT = 16, padB = 30;
+  const rows = DATA.timeline;
+  if (!rows.length) { svg.innerHTML = '<text x="20" y="40" fill="#8b98a8">No scored commits in this report.</text>'; return; }
+  const zs = rows.map(r => (r.z_score === null || r.z_score === undefined) ? 0 : r.z_score);
+  const lo = Math.min(-1, ...zs) - 0.4, hi = Math.max(1, ...zs) + 0.4;
+  const x = (i) => padL + (rows.length <= 1 ? (W - padL - padR) / 2 : i * (W - padL - padR) / (rows.length - 1));
+  const y = (z) => padT + (hi - z) * (H - padT - padB) / (hi - lo);
+  let g = '';
+  for (let k = Math.floor(lo); k <= Math.ceil(hi); k++) {
+    g += `<line x1="${padL}" y1="${y(k)}" x2="${W - padR}" y2="${y(k)}" stroke="#2c3440" stroke-width="1"/>`;
+    g += `<text x="8" y="${y(k) + 3}" fill="#8b98a8" font-size="10">${k}</text>`;
+  }
+  const thr = y(-DATA.threshold);
+  g += `<rect x="${padL}" y="${thr}" width="${W - padL - padR}" height="${H - padB - thr}" fill="rgba(248,81,73,.07)"/>`;
+  g += `<line x1="${padL}" y1="${thr}" x2="${W - padR}" y2="${thr}" stroke="#f85149" stroke-dasharray="4 4" stroke-width="1"/>`;
+  g += `<text x="${W - padR}" y="${thr - 5}" fill="#f85149" font-size="10" text-anchor="end">threshold</text>`;
+  g += `<text x="${padL - 6}" y="${padT + 9}" fill="#8b98a8" font-size="10" text-anchor="end">drift z</text>`;
+  rows.forEach((r, i) => {
+    const z = (r.z_score === null || r.z_score === undefined) ? 0 : r.z_score;
+    const cls = statusOf(r);
+    const color = cls === 'bad' ? '#f85149' : cls === 'na' ? '#d29922' : '#3fb950';
+    const rad = Math.max(3, Math.min(8, Math.sqrt(r.bytes || 200) / 9));
+    g += `<circle class="dot" data-i="${i}" cx="${x(i)}" cy="${y(z)}" r="${rad}" fill="${color}" fill-opacity="0.85" stroke="#0d1117" stroke-width="1"><title>${esc(r.subject)} — z ${fmt(r.z_score, 2)}</title></circle>`;
+  });
+  svg.innerHTML = g;
+  svg.querySelectorAll('.dot').forEach(el => el.addEventListener('click', () => selectRow(Number(el.dataset.i))));
+}
+
+function renderTable() {
+  const rows = DATA.timeline;
+  if (!rows.length) { $('table-wrap').innerHTML = '<p class="note">No commits to show.</p>'; return; }
+  let html = '<table><thead><tr><th>commit</th><th>bytes</th><th>author</th><th>repo</th><th>z</th><th></th></tr></thead><tbody>';
+  rows.forEach((r, i) => {
+    const cls = r.outlier ? 'flag' : '';
+    const st = statusOf(r);
+    const label = st === 'bad' ? 'outlier' : st === 'na' ? 'n/a' : 'ok';
+    html += `<tr class="clickable ${cls}" data-i="${i}">
+      <td><span class="mono">${esc(String(r.sha).slice(0, 8))}</span> ${esc(short(r.subject, 44))}<br><small style="color:#8b98a8">${esc((r.date || '').slice(0, 10))}</small></td>
+      <td>${esc(r.bytes)}</td><td>${pct(r.ratios && r.ratios.author)}</td><td>${pct(r.ratios && r.ratios.repo)}</td>
+      <td>${fmt(r.z_score, 2)}</td><td><span class="pill ${st}">${label}</span></td></tr>`;
+  });
+  html += '</tbody></table>';
+  $('table-wrap').innerHTML = html;
+  $('table-wrap').querySelectorAll('tr.clickable').forEach(el =>
+    el.addEventListener('click', () => selectRow(Number(el.dataset.i))));
+}
+
+function bars(ratios) {
+  const names = [['author', 'Author dictionary'], ['repo', 'Repo-wide dictionary'],
+                 ['peer', 'Other author\'s dictionary'], ['generic', 'Generic (other repos)'],
+                 ['reference', DATA.reference_label]];
+  const vals = names.map(([k]) => ratios[k] || 0);
+  const max = Math.max(...vals, 0.0001) * 1.15;
+  return names.map(([k, label], idx) => `
+    <div class="bar-row"><div class="bar-label"><span>${esc(label)}</span><span>${pct(ratios[k])}</span></div>
+    <div class="bar-track"><div class="bar-fill ${k}" style="width:${Math.min(100, (vals[idx] / max) * 100)}%"></div></div></div>`).join('');
+}
+
+function selectRow(i) {
+  const r = DATA.timeline[i];
+  if (!r) return;
+  const full = (DATA.details && DATA.details[r.sha]) || {};
+  const st = statusOf(r);
+  const stLabel = st === 'bad' ? 'OUTLIER' : st === 'na' ? 'NO Z-SCORE' : 'CONSISTENT';
+  let html = `<h3><span class="mono">${esc(String(r.sha).slice(0, 12))}</span> ${esc(r.subject)}</h3>
+    <div class="sub">${esc((r.date || '').slice(0, 19).replace('T', ' '))} · ${esc(r.bytes)} bytes · <span class="pill ${st}">${stLabel}</span></div>
+    ${bars(r.ratios)}
+    <p class="note">${esc(full.message || (st === 'bad' ? 'Compresses substantially worse under the author dictionary than the repo dictionary.' : 'Within this author\'s historical range.'))}</p>`;
+  if (full.drivers && full.drivers.length) {
+    html += '<p class="note" style="margin-top:12px">Lines that fit the author dictionary worst:</p>';
+    full.drivers.forEach(d => {
+      html += `<code class="line">${esc(short(d.line, 150))}</code>
+        <div class="note" style="margin:0 0 6px">author ${pct(d.author_ratio)} · repo ${pct(d.repo_ratio)} · +${fmt(d.delta, 3)}</div>`;
+    });
+  }
+  if (full.breakdown && full.breakdown.length) {
+    html += '<p class="note" style="margin-top:12px">Files in this change:</p>';
+    full.breakdown.forEach(b => {
+      html += `<div class="note" style="display:flex;justify-content:space-between;gap:10px">
+        <span class="mono" style="overflow:hidden;text-overflow:ellipsis">${esc(b.path)}</span>
+        <span>${pct(b.ratios && b.ratios.author)} vs ${pct(b.ratios && b.ratios.repo)}</span></div>`;
+    });
+  }
+  $('detail-body').innerHTML = html;
+}
+
+function renderLiveResult(res) {
+  const el = $('live-result');
+  if (!res) { el.innerHTML = ''; return; }
+  if (res.error) { el.innerHTML = `<p class="note" style="color:var(--bad)">${esc(res.error)}</p>`; return; }
+  const st = res.status === 'outlier' ? 'bad' : res.status === 'ok' ? 'ok' : 'warn';
+  let html = `<p class="note" style="margin-top:14px"><span class="pill ${st}">${esc(res.status.replace('_', ' '))}</span> ${esc(res.message || '')}</p>`;
+  if (res.ratios) {
+    html += bars({author: res.ratios.author, repo: res.ratios.repo,
+                  generic: res.ratios.generic, reference: res.ratios.reference});
+    html += `<p class="note">z-score ${fmt(res.z_score, 2)} · NCD vs author corpus ${fmt(res.ncd_author, 4)} · ${esc(res.bytes)} bytes</p>`;
+  }
+  if (res.drivers && res.drivers.length) {
+    html += '<p class="note">Lines that fit the author dictionary worst:</p>';
+    res.drivers.forEach(d => { html += `<code class="line">${esc(short(d.line, 150))}</code>`; });
+  }
+  el.innerHTML = html;
+}
+
+function medianRatio(key) {
+  return median(DATA.timeline.map(r => r.ratios && r.ratios[key]));
+}
+
+function initLive() {
+  const btn = $('live-btn');
+  if (!LIVE) {
+    btn.disabled = true;
+    $('live-input').placeholder = 'Static report: run `pressprint dashboard --baseline <dir>` to score text live.';
+    $('live-result').innerHTML = '<p class="note">Live scoring is available when this page is served by <span class="mono">pressprint dashboard</span>.</p>';
+    return;
+  }
+  btn.addEventListener('click', async () => {
+    const text = $('live-input').value;
+    if (!text.trim()) { $('live-result').innerHTML = '<p class="note" style="color:var(--bad)">Paste some text first.</p>'; return; }
+    btn.disabled = true; btn.textContent = 'Scoring…';
+    try {
+      const resp = await fetch('score', {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({text})});
+      renderLiveResult(await resp.json());
+    } catch (err) {
+      $('live-result').innerHTML = `<p class="note" style="color:var(--bad)">Scoring failed: ${esc(err.message)}</p>`;
+    } finally { btn.disabled = false; btn.textContent = 'Score snippet'; }
+  });
+}
+
+function renderFooter() {
+  $('footer').innerHTML = `PressPrint compares each contribution to the same author's past work. ` +
+    `Dictionary ratios are descriptive; a high drift score is a review prompt, not proof of anything. ` +
+    `The “${esc(DATA.reference_label)}” panel is illustrative and never evidence of AI authorship. ` +
+    (DATA.static ? 'Static report generated ' : 'Live report · ') + esc(DATA.generated_at || '');
+}
+
+renderMeta(); renderHeadline(); renderTimeline(); renderTable(); initLive(); renderFooter();
+const flaggedFirst = DATA.timeline.findIndex(r => r.outlier);
+selectRow(flaggedFirst >= 0 ? flaggedFirst : 0);
+</script>
+</body>
+</html>

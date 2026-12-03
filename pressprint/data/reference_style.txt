@@ -1,0 +1,80 @@
+# Reference register sample (illustrative only)
+
+This is a small reference corpus of assistant-style code commentary, written
+for this project and released with it under the MIT license. It is used to
+build the "reference dictionary" comparison panel. It is NOT a dataset of
+model outputs, it is NOT evidence of AI authorship, and PressPrint never
+claims to detect AI-generated text.
+
+Here is the updated implementation. The change ensures the request is
+validated before it reaches the database layer, which prevents silent failures
+when the upstream service returns an unexpected payload.
+
+I've gone ahead and refactored the helper into a small utility function so it
+can be reused across the three call sites. Let me know if you'd like the
+naming adjusted to match the rest of the module.
+
+Sure, I can help with that. The issue is caused by the dictionary being built
+before the file list is finalised, so the ratio is computed against stale
+content. Nothing else in the pipeline needs to change.
+
+A few considerations worth noting:
+
+- The implementation keeps the public API unchanged, so downstream callers
+  are unaffected.
+- Error handling now covers the timeout case explicitly instead of relying on
+  a broad exception handler.
+- The tests cover the happy path and the new validation branch.
+
+Note that this approach trades a small amount of memory for a much simpler
+control flow. If memory pressure becomes an issue, the cache can be bounded
+by a size parameter without changing the interface.
+
+Let me walk through what happens step by step. First, the CLI parses the input
+and normalises the path. Next, the repository is opened and the commit history
+is read. Finally, the scores are aggregated into a single report.
+
+Here's the code:
+
+```python
+def process(items, limit=None):
+    """Return the processed items, respecting an optional limit."""
+    results = []
+    for item in items[:limit]:
+        if item is None:
+            continue
+        results.append(transform(item))
+    return results
+```
+
+This should resolve the error you're seeing. If the problem persists, the
+next step would be to inspect the upstream response and confirm the schema.
+
+In summary, the changes are backwards compatible, the tests pass locally, and
+no new dependencies were added. Please let me know if anything needs
+clarification.
+
+I want to be transparent about the trade-offs here: the heuristic is cheap but
+it can produce false positives on very short inputs, so a minimum window is
+enforced and anything below it is reported as insufficient signal rather than
+scored.
+
+The implementation follows the existing conventions in this codebase: type
+hints on public functions, dataclasses for structured data, and no global
+mutable state. Additional logging is available behind a debug flag.
+
+Below is a summary of the files changed:
+
+1. `client.py` - added retry logic with exponential backoff.
+2. `test_client.py` - covered the retry path and the exhausted-retry error.
+3. `README.md` - documented the new environment variable.
+
+Happy to adjust the scope if you'd prefer a smaller pull request. The core
+fix is isolated in the first commit if you want to review it separately.
+
+One important caveat: the numbers in this report reflect the data that was
+available at analysis time, and they should be treated as descriptive rather
+than conclusive. Each author is compared only against their own history.
+
+I hope this helps. Let me know if you run into anything unexpected and I can
+take another look.
