@@ -80,3 +80,65 @@ Concretely, not just nominally:
   than a shell.
 - **dashboard-builder / frontend-patterns** → the single-file HTML report with
   inline CSS/JS, keyboard/ARIA-labelled chart, and no external requests.
+
+---
+
+# Second cherry-pick — `feat/web-wasm` (browser/WASM site)
+
+Source: the same repository and commit as above
+(`4adeee6732a12d1540f49a4d50a38ce8c97f9a53`, MIT), re-cloned shallowly to a
+temporary directory for the `feat/web-wasm` branch, which adds a standalone
+client-side web app under `web/` (Vite + TypeScript + WebAssembly, deployed as
+a static site on Vercel). Only items that directly help OpenCode build, test
+and deploy that TypeScript/Vite/WASM site were taken; the Python package,
+tests and core docs are untouched by this pick. Everything selected is static
+Markdown guidance — no installer, hook, plugin or MCP config was run.
+
+## Selected — installed as skills (`.agents/skills/`)
+
+| resource | source path | why |
+| --- | --- | --- |
+| vite-patterns | `skills/vite-patterns/SKILL.md` | Vite config/build guidance for the new `web/` app: `optimizeDeps` handling, dev-vs-build mismatches, and the rule that `vite preview` is a smoke test, not a prod server. Directly needed to bundle and load the zstd `.wasm` binary correctly. |
+| typescript-patterns | `skills/typescript-patterns/SKILL.md` | Strict-TS patterns (narrowing, `unknown` at boundaries, discriminated unions) for the ported preprocessing/scoring engine and the untrusted-input handling. |
+| frontend-a11y | `skills/frontend-a11y/SKILL.md` | Accessibility checklist for the new form-heavy UI (labelled textareas, `aria-live` result regions, keyboard operability). |
+| verification-loop | `skills/verification-loop/SKILL.md` | Six-phase build → type check → lint → tests → security grep → diff review discipline used to verify the `web/` app before finishing. |
+
+## Selected — OpenCode command (`.opencode/commands/`)
+
+| resource | source path | why |
+| --- | --- | --- |
+| verify | `.opencode/commands/verify.md` | Native `/verify` command (frontmatter `agent: build`) that runs the type check, lint, tests, build and coverage gate before commit/PR. |
+| build-fix | `.opencode/commands/build-fix.md` | Native `/build-fix` command for resolving build/TypeScript errors with minimal diffs — expected to be used while wiring up Vite + WASM. |
+
+## Selected — advisory agent checklists (`.agents/reference/ecc/`)
+
+| resource | source path | why |
+| --- | --- | --- |
+| typescript-reviewer | `agents/typescript-reviewer.md` | TS review priorities (type safety, async correctness, XSS/`innerHTML`) applied when reviewing the ported engine and UI code. |
+| a11y-architect | `agents/a11y-architect.md` | WCAG 2.2 checklist used to review the dashboard UI (labels, target sizes, focus order, live regions). |
+
+## Notable items deliberately skipped this time
+
+| item | why skipped |
+| --- | --- |
+| `.opencode/plugins/`, `.opencode/tools/`, `.opencode/index.ts`, `opencode.json` | Executable TypeScript plugin/tool code that only works when running OpenCode inside the ecc repo itself; the trust rules say prefer static Markdown only. |
+| `skills/deployment-patterns/` | Docker, blue-green/canary and CI/CD server patterns — not applicable to a static, backend-free Vercel site. |
+| `skills/react-patterns/`, `skills/react-performance/`, `skills/e2e-testing/` | The web app is vanilla TypeScript + Vite (no React), and verification is unit tests + `vite build` + `vite preview`, not Playwright. |
+| `rules/typescript/`, `rules/web/` | Rule-file variants of guidance already covered by the two skills above; kept the pick minimal. |
+| Everything else (installers, hooks, MCP configs, other ~320 skills/agents) | Same reasons as the first pick. |
+
+## Trust and safety checks performed (second pick)
+
+- Cloned shallow, read every selected file in full before copying, and grepped
+  them for `curl`, `wget`, `eval`, `.env` access, base64, API keys/tokens,
+  exfiltration and outbound URLs. All hits are illustrative documentation (Vite
+  env-var guidance, a sample login form, security checklists that *warn about*
+  secrets and `eval`); none is executed. No file selected is executable.
+- Skill folder names match the lowercase hyphenated `name:` field in each
+  `SKILL.md` frontmatter (`vite-patterns`, `typescript-patterns`,
+  `frontend-a11y`, `verification-loop`) so the native skill loader discovers
+  them.
+- Commands live in `.opencode/commands/` (the V2 command directory); their
+  frontmatter (`agent: build`) is metadata only.
+- The temporary clone was deleted after copying, and the source commit remains
+  pinned above.
