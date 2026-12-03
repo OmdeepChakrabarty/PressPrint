@@ -121,9 +121,9 @@ Measured on this machine with a warm parse cache (a real run, not an estimate):
 
 | repo | language | author commits | build time |
 | --- | --- | ---: | ---: |
-| `spf13/cobra` | Go | 54 | **0.20 s** |
-| `pallets/click` | Python | 326 | **0.95 s** |
-| `expressjs/express` | JavaScript | 1,161 | **2.55 s** |
+| `spf13/cobra` | Go | 54 | **0.21 s** |
+| `pallets/click` | Python | 326 | **0.87 s** |
+| `expressjs/express` | JavaScript | 1,161 | **2.51 s** |
 
 The first run for a remote URL also clones the repository (1–3 s and up
 depending on network), and the first parse of a large history takes a few
