@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.cache/
+baselines/
+pressprint-report.html
+pressprint.json
+pressprint.egg-info/
+EVAL.json.tmp
