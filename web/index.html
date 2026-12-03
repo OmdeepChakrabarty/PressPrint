@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="PressPrint in the browser: training-free, author-relative stylistic drift via zstd WebAssembly. 100% local, no backend, no GPU." />
+  <title>PressPrint Web · author-relative stylistic drift</title>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header>
+    <h1>Press<span>Print</span> <small>web · WebAssembly</small></h1>
+    <p class="tagline">
+      Flags when a piece of writing deviates from an author's <em>own earlier work</em>.
+      Author-relative stylistic drift — a review prompt, not an accusation.
+    </p>
+    <p class="honesty">
+      This tool never claims to detect AI-generated text, and no score is an
+      "AI probability". Everything runs locally in your browser via WebAssembly:
+      your text is never uploaded anywhere (Mode C talks only to GitHub's
+      public API).
+    </p>
+  </header>
+
+  <main id="main">
+    <section aria-labelledby="how-heading" class="how-box">
+      <h2 id="how-heading">How it works</h2>
+      <p>
+        PressPrint compresses text with <code>zstd</code> dictionaries built
+        from the author's own samples, then compares the compressed size of a
+        new text under each dictionary. Text that genuinely fits the author's
+        history compresses better under their dictionary. Lower ratio = closer
+        fit. A drift flag means the new text is a statistical outlier
+        <em>relative to the author's own past samples</em> — a prompt to look
+        closer, never a verdict.
+      </p>
+    </section>
+
+    <h2 class="step-title" id="source-heading">1 · Build a baseline</h2>
+    <div class="tabs" role="tablist" aria-label="Baseline source">
+      <button role="tab" id="tab-paste" aria-controls="panel-paste" aria-selected="true">
+        Paste or upload text
+      </button>
+      <button role="tab" id="tab-demos" aria-controls="panel-demos" aria-selected="false" tabindex="-1">
+        One-click demos
+      </button>
+      <button role="tab" id="tab-github" aria-controls="panel-github" aria-selected="false" tabindex="-1">
+        Public repo quick-check
+      </button>
+    </div>
+
+    <div role="tabpanel" id="panel-paste" aria-labelledby="tab-paste" tabindex="0">
+      <div class="grid-2">
+        <div class="panel">
+          <h3>The author's earlier writing</h3>
+          <p class="hint">
+            Paste or drop 2+ samples (files or text) of the author's past work —
+            code, essays, docs. Each sample needs at least 200 bytes after
+            cleaning; 5+ samples give a reliable z-score. Everything stays in
+            your browser.
+          </p>
+          <div id="author-samples"></div>
+          <div class="row">
+            <button id="add-sample" type="button" class="ghost">+ Add a sample</button>
+            <label class="file-label ghost">
+              Upload files…
+              <input id="author-files" type="file" multiple />
+            </label>
+          </div>
+          <p id="author-drop-hint" class="drop-hint">…or drag text files anywhere onto this panel</p>
+        </div>
+        <div class="panel">
+          <details id="comparison-details">
+            <summary>Comparison samples <span class="muted">(optional)</span></summary>
+            <p class="hint">
+              Text from a <strong>different</strong> source: another author, the
+              rest of a repository, another student. With comparison samples the
+              metric is <em>comparison&nbsp;ratio&nbsp;−&nbsp;author&nbsp;ratio</em>.
+              Without them, PressPrint uses self-fit mode: the new text is
+              compared against how the author's own samples compress
+              leave-one-out under their dictionary.
+            </p>
+            <div id="comparison-samples"></div>
+            <div class="row">
+              <button id="add-comparison" type="button" class="ghost">+ Add comparison sample</button>
+            </div>
+          </details>
+        </div>
+      </div>
+      <div class="row center">
+        <button id="build-btn" type="button" class="primary">Build baseline</button>
+        <span id="build-status" role="status" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div role="tabpanel" id="panel-demos" aria-labelledby="tab-demos" tabindex="0" hidden>
+      <p class="hint">
+        Each demo builds a real baseline from bundled sample texts and scores a
+        bundled new text with the real WebAssembly engine. They demonstrate the
+        metric — they say nothing about any real author.
+      </p>
+      <div id="demo-list" class="demo-grid"></div>
+    </div>
+
+    <div role="tabpanel" id="panel-github" aria-labelledby="tab-github" tabindex="0" hidden>
+      <p class="hint">
+        Best-effort and rate-limited: reads the most recent public commits via
+        GitHub's REST API from your browser. Unauthenticated access allows 60
+        requests/hour per IP. A token, if you paste one, is kept in this tab's
+        memory only — never stored, never sent anywhere except
+        <code>api.github.com</code>.
+      </p>
+      <div class="grid-3">
+        <div>
+          <label for="gh-repo">Repository (owner/repo or GitHub URL)</label>
+          <input id="gh-repo" type="text" placeholder="e.g. expressjs/express" autocomplete="off" spellcheck="false" />
+        </div>
+        <div>
+          <label for="gh-author">Author (login, name or email)</label>
+          <input id="gh-author" type="text" placeholder="e.g. octocat" autocomplete="off" spellcheck="false" />
+        </div>
+        <div>
+          <label for="gh-token">Token <span class="muted">(optional)</span></label>
+          <input id="gh-token" type="password" placeholder="ghp_… stays in memory only" autocomplete="off" />
+        </div>
+      </div>
+      <div class="row center">
+        <button id="gh-fetch" type="button" class="primary">Fetch commits &amp; build baseline</button>
+        <span id="gh-status" role="status" aria-live="polite"></span>
+      </div>
+      <div class="row center" id="gh-heldout-row" hidden>
+        <button id="heldout-btn" type="button" class="ghost">Score the newest author commit (held out of the baseline)</button>
+      </div>
+      <p id="gh-error" class="error" role="alert" hidden></p>
+    </div>
+
+    <h2 class="step-title" id="check-heading">2 · Check a new sample</h2>
+    <section class="panel" aria-labelledby="check-heading">
+      <p class="hint">
+        Paste the text to check against the baseline above — at least 200 bytes
+        after preprocessing (up to 2 MB). Larger inputs are truncated.
+      </p>
+      <label for="new-text" class="visually-hidden">New text to check</label>
+      <textarea id="new-text" rows="10" placeholder="Paste the new text here — a commit's added lines, an essay, a document…"></textarea>
+      <div class="row center">
+        <button id="check-btn" type="button" class="primary" disabled>Check for drift</button>
+        <span id="check-status" role="status" aria-live="polite"></span>
+      </div>
+    </section>
+
+    <section id="results" class="panel" hidden aria-labelledby="results-heading">
+      <h2 id="results-heading">Result</h2>
+      <div id="result-headline" class="result-head">
+        <span id="result-badge" class="badge"></span>
+        <span id="result-label" class="muted"></span>
+      </div>
+      <p id="result-message" class="result-message"></p>
+      <div id="result-stats" class="stat-row"></div>
+      <div id="bars-block">
+        <h3>Compression ratio by dictionary <span class="muted">(lower fits better)</span></h3>
+        <div id="bars"></div>
+        <p class="note" id="bars-note"></p>
+      </div>
+      <div id="drivers-block">
+        <h3 id="drivers-title">Lines that fit the author's dictionary worst</h3>
+        <p class="hint" id="drivers-hint"></p>
+        <ol id="drivers" class="driver-list"></ol>
+      </div>
+      <details id="meta-details">
+        <summary>Technical details</summary>
+        <div id="meta-body"></div>
+      </details>
+    </section>
+  </main>
+
+  <footer>
+    <p>
+      <strong>Honest framing.</strong> PressPrint reports author-relative
+      stylistic drift: whether a text compresses like its author's own earlier
+      work under training-free zstd dictionaries. It does not detect AI text,
+      it cannot identify who wrote something, and small or atypical samples
+      make the statistics unreliable. Treat every flag as a prompt for human
+      review.
+    </p>
+    <p>
+      The "reference dictionary" bar is built from a small bundled illustrative
+      corpus and is not size-matched with the other dictionaries; it is
+      indicative only and never evidence of authorship of any kind.
+      <a href="https://github.com/affaan-m/PressPrint">Method &amp; decisions</a>.
+    </p>
+  </footer>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

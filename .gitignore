@@ -8,3 +8,7 @@ pressprint-report.html
 pressprint.json
 pressprint.egg-info/
 EVAL.json.tmp
+
+# web/ (feat/web-wasm — Vite + TypeScript + WASM site)
+web/node_modules/
+web/dist/

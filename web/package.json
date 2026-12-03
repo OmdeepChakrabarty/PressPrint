@@ -1,0 +1,23 @@
+{
+  "name": "pressprint-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "PressPrint in the browser: training-free, author-relative stylistic drift via zstd WebAssembly. 100% client-side.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit -p tsconfig.json && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json"
+  },
+  "dependencies": {
+    "@bokuweb/zstd-wasm": "^0.0.27"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.6.0",
+    "vite": "^7.0.0",
+    "vitest": "^3.0.0"
+  }
+}
