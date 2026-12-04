@@ -69,8 +69,10 @@ function post(request: WorkerRequest): Promise<WorkerResponse> {
 // ---------------------------------------------------------------------------
 
 const $ = <T extends HTMLElement>(id: string): T => {
-  const el = document.getElementById(id);
-  if (el === null) throw new Error(`missing #${id}`);
+  // Call sites use both `#id` and bare `id`; accept either form.
+  const bare = id.startsWith('#') ? id.slice(1) : id;
+  const el = document.getElementById(bare);
+  if (el === null) throw new Error(`missing #${bare}`);
   return el as T;
 };
 
